@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.kbalazsworks</groupId>
+        <artifactId>board_services</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>db-module</artifactId>
+    <packaging>jar</packaging>
+    <name>board_services-db-module</name>
+    <description>Placeholder for the future database layer: flyway migrations + JOOQ code generation (no content yet)</description>
+
+    <properties>
+        <onlydev.db_url>jdbc:postgresql://localhost:4060/app_db</onlydev.db_url>
+        <onlydev.db_user>admin</onlydev.db_user>
+        <onlydev.db_pass>admin_pass</onlydev.db_pass>
+    </properties>
+
+    <dependencies>
+        <!-- versions are managed by spring-boot-dependencies (parent) -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jooq</groupId>
+            <artifactId>jooq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jooq</groupId>
+            <artifactId>jooq-meta</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jooq</groupId>
+            <artifactId>jooq-codegen</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+            @todo: flyway-maven-plugin + jooq-codegen-maven configuration goes here
+            when the first migration lands (mirror backend_native/db-module/pom.xml).
+            -->
+        </plugins>
+    </build>
+
+</project>
