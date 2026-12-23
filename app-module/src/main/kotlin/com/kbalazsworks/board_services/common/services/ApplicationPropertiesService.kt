@@ -38,6 +38,15 @@ class ApplicationPropertiesService {
     @Value("\${server.ssl.key-store-password}")
     var serverSslKeyStorePassword: String? = null
 
+    @Value("\${jira.site-base-url}")
+    lateinit var jiraSiteBaseUrl: String
+
+    @Value("\${jira.auth.email}")
+    lateinit var jiraAuthEmail: String
+
+    @Value("\${jira.auth.api-token}")
+    lateinit var jiraAuthApiToken: String
+
     @Value("\${spring.security.oauth2.resourceserver.opaque.introspection-uri}")
     var oauth2IntrospectionUri: String? = null
 
