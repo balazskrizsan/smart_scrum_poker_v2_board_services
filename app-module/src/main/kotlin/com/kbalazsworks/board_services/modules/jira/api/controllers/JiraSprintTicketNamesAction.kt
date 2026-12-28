@@ -3,6 +3,7 @@ package com.kbalazsworks.board_services.modules.jira.api.controllers
 import com.kbalazsworks.board_services.modules.api_common.api.builders.ResponseEntityBuilder
 import com.kbalazsworks.board_services.modules.api_common.api.value_objects.ResponseData
 import com.kbalazsworks.board_services.modules.jira.services.JiraSprintTicketNamesService
+import com.kbalazsworks.board_services.modules.jira.value_objects.JiraTicketReference
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -34,7 +35,7 @@ class JiraSprintTicketNamesAction(
     )
     fun jiraSprintTicketNames(
         @RequestBody request: JiraSprintTicketNamesRequest
-    ): ResponseEntity<ResponseData<List<String>>> {
+    ): ResponseEntity<ResponseData<List<JiraTicketReference>>> {
         logger.info(
             "Jira sprint ticket names requested: cloudId={}, boardId={}, sprintId={}",
             request.cloudId,
@@ -43,8 +44,8 @@ class JiraSprintTicketNamesAction(
         )
 
         return try {
-            ResponseEntityBuilder<List<String>>().apply {
-                data = jiraSprintTicketNamesService.ticketNames(
+            ResponseEntityBuilder<List<JiraTicketReference>>().apply {
+                data = jiraSprintTicketNamesService.ticketReferences(
                     request.cloudId,
                     request.boardId,
                     request.sprintId
@@ -52,7 +53,7 @@ class JiraSprintTicketNamesAction(
             }.build()
         } catch (e: Exception) {
             logger.error("Jira sprint ticket names resolution failed: {}", e.message, e)
-            ResponseEntityBuilder<List<String>>().apply {
+            ResponseEntityBuilder<List<JiraTicketReference>>().apply {
                 errorCode = 1
                 statusCode = HttpStatus.BAD_GATEWAY
             }.build()

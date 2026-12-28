@@ -3,6 +3,7 @@ package com.kbalazsworks.board_services.modules.jira.api.controllers
 import com.kbalazsworks.board_services.modules.api_common.api.builders.ResponseEntityBuilder
 import com.kbalazsworks.board_services.modules.api_common.api.value_objects.ResponseData
 import com.kbalazsworks.board_services.modules.jira.services.JiraBacklogTicketNamesService
+import com.kbalazsworks.board_services.modules.jira.value_objects.JiraTicketReference
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -34,7 +35,7 @@ class JiraBacklogTicketNamesAction(
     )
     fun jiraBacklogTicketNames(
         @RequestBody request: JiraBacklogTicketNamesRequest
-    ): ResponseEntity<ResponseData<List<String>>> {
+    ): ResponseEntity<ResponseData<List<JiraTicketReference>>> {
         logger.info(
             "Jira backlog ticket names requested: cloudId={}, boardId={}",
             request.cloudId,
@@ -42,12 +43,12 @@ class JiraBacklogTicketNamesAction(
         )
 
         return try {
-            ResponseEntityBuilder<List<String>>().apply {
-                data = jiraBacklogTicketNamesService.ticketNames(request.cloudId, request.boardId)
+            ResponseEntityBuilder<List<JiraTicketReference>>().apply {
+                data = jiraBacklogTicketNamesService.ticketReferences(request.cloudId, request.boardId)
             }.build()
         } catch (e: Exception) {
             logger.error("Jira backlog ticket names resolution failed: {}", e.message, e)
-            ResponseEntityBuilder<List<String>>().apply {
+            ResponseEntityBuilder<List<JiraTicketReference>>().apply {
                 errorCode = 1
                 statusCode = HttpStatus.BAD_GATEWAY
             }.build()

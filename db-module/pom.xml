@@ -13,7 +13,7 @@
     <description>Placeholder for the future database layer: flyway migrations + JOOQ code generation (no content yet)</description>
 
     <properties>
-        <onlydev.db_url>jdbc:postgresql://localhost:4060/app_db</onlydev.db_url>
+        <onlydev.db_url>jdbc:postgresql://localhost:4130/app_db</onlydev.db_url>
         <onlydev.db_user>admin</onlydev.db_user>
         <onlydev.db_pass>admin_pass</onlydev.db_pass>
     </properties>
@@ -52,14 +52,99 @@
             <groupId>org.glassfish.jaxb</groupId>
             <artifactId>jaxb-runtime</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib-jdk8</artifactId>
+            <version>${kotlin.version}</version>
+        </dependency>
     </dependencies>
 
     <build>
+        <sourceDirectory>src/main/kotlin</sourceDirectory>
         <plugins>
-            <!--
-            @todo: flyway-maven-plugin + jooq-codegen-maven configuration goes here
-            when the first migration lands (mirror backend_native/db-module/pom.xml).
-            -->
+            <plugin>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-maven-plugin</artifactId>
+                <version>${kotlin.version}</version>
+                <executions>
+                    <execution>
+                        <id>compile</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>compile</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>test-compile</id>
+                        <phase>test-compile</phase>
+                        <goals>
+                            <goal>test-compile</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <args>
+                        <arg>-Xjsr305=strict</arg>
+                    </args>
+                    <jvmTarget>17</jvmTarget>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-maven-plugin</artifactId>
+                <version>${flyway.version}</version>
+                <configuration>
+                    <url>${onlydev.db_url}</url>
+                    <user>${onlydev.db_user}</user>
+                    <password>${onlydev.db_pass}</password>
+                    <locations>
+                        <location>classpath:com/kbalazsworks/board_services/db_migrations</location>
+                    </locations>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jooq</groupId>
+                <artifactId>jooq-codegen-maven</artifactId>
+                <version>${jooq.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <generator>
+                        <name>org.jooq.codegen.KotlinGenerator</name>
+                        <database>
+                            <name>org.jooq.meta.postgres.PostgresDatabase</name>
+                            <includes>.*</includes>
+                            <inputSchema>public</inputSchema>
+                        </database>
+                        <generate>
+                            <pojos>false</pojos>
+                            <daos>false</daos>
+                        </generate>
+                        <target>
+                            <packageName>com.kbalazsworks.board_services.db</packageName>
+                            <directory>./src/main/kotlin</directory>
+                        </target>
+                    </generator>
+                    <jdbc>
+                        <driver>org.postgresql.Driver</driver>
+                        <url>${onlydev.db_url}</url>
+                        <user>admin</user>
+                        <password>admin_pass</password>
+                    </jdbc>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.postgresql</groupId>
+                        <artifactId>postgresql</artifactId>
+                        <version>${postgresql.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
         </plugins>
     </build>
 

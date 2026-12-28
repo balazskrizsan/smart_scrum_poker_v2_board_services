@@ -1,6 +1,7 @@
 package com.kbalazsworks.board_services.modules.jira.services
 
 import com.kbalazsworks.board_services.common.services.ApplicationPropertiesService
+import com.kbalazsworks.board_services.modules.jira.value_objects.JiraIssueData
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -56,10 +57,12 @@ class JiraApiClientService(
 
     /**
      * Enhanced Jira Software endpoints return the issues in an "issues" array where each
-     * element carries the summary either directly or under "fields"; the issue key is the
-     * fallback when no summary is present. Truncated to [TICKET_NAMES_LIMIT].
+     * element carries the issue key plus the summary either directly or under "fields".
+     * The title falls back to the key when no summary is present. Issues without a key are
+     * dropped (they cannot be written back later anyway), duplicates are removed by key and
+     * the result is truncated to [TICKET_NAMES_LIMIT].
      */
-    fun extractTicketNames(issuesJson: String): List<String> {
+    fun extractTicketReferences(issuesJson: String): List<JiraIssueData> {
         val root = jsonMapper.readTree(issuesJson)
 
         val issuesNode = when {
@@ -75,10 +78,14 @@ class JiraApiClientService(
 
         return issuesNode
             .mapNotNull { issue ->
-                issue.get("summary")?.asString()?.takeIf { it.isNotBlank() }
+                val key = issue.get("key")?.asString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val title = issue.get("summary")?.asString()?.takeIf { it.isNotBlank() }
                     ?: issue.get("fields")?.get("summary")?.asString()?.takeIf { it.isNotBlank() }
-                    ?: issue.get("key")?.asString()
+                    ?: key
+
+                JiraIssueData(key = key, title = title)
             }
+            .distinctBy { it.key }
             .take(TICKET_NAMES_LIMIT)
     }
 }

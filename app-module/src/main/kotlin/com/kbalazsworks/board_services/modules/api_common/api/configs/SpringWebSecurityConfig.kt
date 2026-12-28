@@ -30,6 +30,8 @@ class SpringWebSecurityConfig {
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         return http
+            // stateless bearer-token API: no cookie-based auth exists, so csrf protection is unnecessary
+            .csrf { csrf -> csrf.disable() }
             .authorizeHttpRequests { authz ->
                 authz
                     // swagger / OpenAPI documentation is public
