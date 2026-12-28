@@ -1,0 +1,100 @@
+name: GraalVM build
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: # The permissions the surefire test report
+      checks: write
+      contents: read
+    services:
+      # Same db shape as the local dev db (argo_ubuntu src/dev_db/board-services-psql-dev.yml):
+      # the MockMvc e2e tests hardcode jdbc:postgresql://localhost:4130/app_db admin/admin_pass
+      postgres:
+        image: postgres:16.2
+        env:
+          POSTGRES_DB: app_db
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: admin_pass
+        ports:
+          - 4130:5432
+        options: >-
+          --health-cmd "pg_isready -U admin -d app_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set Release version env variable
+        run: |
+          echo "RELEASE_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" >> $GITHUB_ENV
+          echo "COMMIT_SHA_SHORT=$(git rev-parse --short "$GITHUB_SHA")" >> "$GITHUB_ENV"
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'maven'
+
+      - name: Login to DockerHub
+        uses: docker/login-action@v1
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Example step
+        run: |
+          echo "GRAALVM_HOME: $GRAALVM_HOME"
+          echo "JAVA_HOME: $JAVA_HOME"
+          java --version
+          native-image --version
+
+      - name: JVM build + tests
+        env:
+          SPRING_APPLICATION_ENV: BUILD
+          SERVER_PORT: 9999
+          SERVER_SSL_ENABLED: true
+          SERVER_SSL_KEY_STORE: classpath:keystore/certificate.p12
+          SERVER_SSL_KEY_STORE_PASSWORD: password
+        # jooq codegen is skipped: the generated sources are committed, and the
+        # schema is migrated by spring-boot-flyway during @SpringBootTest startup anyway.
+        # install puts db-module into the local repo so the later direct
+        # native:compile goal can resolve it.
+        run: mvn install -Djooq.codegen.skip=true
+
+      - uses: scacap/action-surefire-report@v1
+        if: success() || failure()
+        with:
+          check_name: Surefire test report
+          report_paths: '**/surefire-reports/*.xml'
+
+      - name: Native build
+        env:
+          SPRING_APPLICATION_ENV: BUILD
+          SERVER_PORT: 9999
+          SERVER_SSL_ENABLED: true
+          SERVER_SSL_KEY_STORE: classpath:keystore/certificate.p12
+          SERVER_SSL_KEY_STORE_PASSWORD: password
+        run: mvn native:compile -Pnative -DskipTests -Djooq.codegen.skip=true -Dspring.profiles.active=native
+
+      - name: File system info
+        run: |
+          echo "===========> github.workspace var: ${{ github.workspace }}"
+          echo "===========> pwd:"
+          pwd
+          echo "===========> ls -hal:"
+          ls -hal
+          echo "===========> ls -hal ./app-module/target:"
+          ls -hal ./app-module/target
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@ad44023a93711e3deb337508980b4b5e9bcdc5dc
+        with:
+          context: .
+          push: true
+          tags: kbalazsworks/smart_scrum_poker_v2_board_service:${{ env.RELEASE_VERSION }}, kbalazsworks/smart_scrum_poker_v2_board_service:latest, kbalazsworks/smart_scrum_poker_v2_board_service:commit_sha_short_${{ env.COMMIT_SHA_SHORT }}

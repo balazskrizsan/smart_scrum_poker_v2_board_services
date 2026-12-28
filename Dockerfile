@@ -1,5 +1,5 @@
 FROM ubuntu:jammy
 
-COPY target/board_services /board_services
+COPY app-module/target/app-module /board_services
 
 CMD ["/board_services"]
