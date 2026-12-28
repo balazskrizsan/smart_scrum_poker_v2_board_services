@@ -80,7 +80,10 @@ jobs:
           SERVER_SSL_ENABLED: true
           SERVER_SSL_KEY_STORE: classpath:keystore/certificate.p12
           SERVER_SSL_KEY_STORE_PASSWORD: password
-        run: mvn native:compile -Pnative -DskipTests -Djooq.codegen.skip=true -Dspring.profiles.active=native
+        # -pl app-module: a directly-invoked native:compile goal runs on EVERY reactor
+        # module otherwise, and fails on the root aggregator pom ("Image classpath is empty").
+        # db-module is resolved from the local repo (installed by the previous step).
+        run: mvn native:compile -Pnative -pl app-module -DskipTests -Djooq.codegen.skip=true -Dspring.profiles.active=native
 
       - name: File system info
         run: |
