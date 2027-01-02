@@ -47,6 +47,9 @@ class ApplicationPropertiesService {
     @Value("\${jira.auth.api-token}")
     lateinit var jiraAuthApiToken: String
 
+    @Value("\${jira.story-points-field-id}")
+    lateinit var jiraStoryPointsFieldId: String
+
     @Value("\${spring.security.oauth2.resourceserver.opaque.introspection-uri}")
     var oauth2IntrospectionUri: String? = null
 

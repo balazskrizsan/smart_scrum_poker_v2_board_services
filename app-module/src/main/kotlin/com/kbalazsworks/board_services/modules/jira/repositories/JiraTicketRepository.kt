@@ -14,6 +14,15 @@ class JiraTicketRepository(
     private val dslContext: DSLContext
 ) {
     /**
+     * Resolves an opaque consumer-facing uuid back to the internal jira issue key.
+     * Returns null for unknown uuids - the caller treats that as a rejected write-back.
+     */
+    fun getJiraIssueKeyByUuid(uuid: UUID): String? =
+        dslContext.select(JIRA_TICKET.JIRA_ISSUE_KEY)
+            .from(JIRA_TICKET)
+            .where(JIRA_TICKET.UUID.eq(uuid))
+            .fetchOne(JIRA_TICKET.JIRA_ISSUE_KEY)
+    /**
      * Upserts the freshly fetched jira issues (title refresh included) and returns the
      * stable uuid + title pairs in the original input order. The uuid of an already known
      * jira issue key never changes, so backend tickets keep pointing to the same jira issue.
